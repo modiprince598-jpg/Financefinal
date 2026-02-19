@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Finance Pro</title>
+
+<link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/2382/2382533.png">
+<link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2382/2382533.png">
+<style>
+    :root {
+        --inc: #10b981; --exp: #ef4444; --lent: #f59e0b; --borr: #3b82f6;
+        --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --gray: #64748b;
+    }
+    [data-theme="dark"] {
+        --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --gray: #94a3b8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+    body { font-family: -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 90px; }
+    
+    /* UTILS */
+    .hidden { display: none !important; }
+    .flex { display: flex; align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .text-green { color: var(--inc); } .text-red { color: var(--exp); }
+
+    /* HEADER */
+    header { position: sticky; top: 0; background: var(--card); padding: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); z-index: 100; }
+    h1 { margin: 0; font-size: 1.3rem; font-weight: 800; background: -webkit-linear-gradient(45deg, var(--inc), var(--borr)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .icon-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; padding: 5px; }
+
+    /* CARDS */
+    .container { padding: 15px; max-width: 600px; margin: 0 auto; }
+    .card { background: var(--card); padding: 20px; border-radius: 16px; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.05); }
+    
+    /* DASHBOARD */
+    .balance-card { text-align: center; padding: 30px 20px; background: linear-gradient(135deg, #0f172a 0%, #334155 100%); color: white; box-shadow: 0 10px 20px rgba(15, 23, 42, 0.2); }
+    .balance-amount { font-size: 2.5rem; font-weight: 800; margin: 10px 0; letter-spacing: -1px; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+    .stat-box { background: rgba(255,255,255,0.1); padding: 10px; border-radius: 12px; backdrop-filter: blur(5px); }
+    
+    /* FORM */
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem; color: var(--gray); }
+    input, select { width: 100%; padding: 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: var(--bg); color: var(--text); font-size: 1rem; transition: border 0.2s; }
+    input:focus { border-color: var(--borr); }
+    
+    /* File Input Styling */
+    .file-input-wrapper { position: relative; overflow: hidden; display: inline-block; width: 100%; }
+    .file-input-wrapper input[type=file] { font-size: 100px; position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; }
+    .file-btn { background: var(--bg); border: 2px dashed var(--gray); color: var(--gray); padding: 15px; border-radius: 12px; text-align: center; font-weight: bold; cursor: pointer; display: block; }
+    .file-btn.has-file { border-color: var(--inc); color: var(--inc); background: rgba(16, 185, 129, 0.1); }
+
+    .type-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 20px; }
+    .type-btn { padding: 10px 5px; border: 1px solid transparent; border-radius: 10px; background: var(--bg); font-size: 0.75rem; font-weight: bold; cursor: pointer; color: var(--gray); text-align: center; transition: all 0.2s; }
+    .type-btn.active { transform: scale(1.05); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    .type-btn[data-type="income"].active { background: var(--inc); color: white; }
+    .type-btn[data-type="expense"].active { background: var(--exp); color: white; }
+    .type-btn[data-type="lent"].active { background: var(--lent); color: white; }
+    .type-btn[data-type="borrowed"].active { background: var(--borr); color: white; }
+
+    .save-btn { width: 100%; padding: 16px; border: none; border-radius: 14px; font-size: 1.1rem; font-weight: bold; color: white; background: #0f172a; cursor: pointer; margin-top: 10px; }
+
+    /* LIST */
+    .tx-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; border-bottom: 1px solid var(--bg); animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .tx-icon { width: 45px; height: 45px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: white; margin-right: 15px; flex-shrink: 0; }
+    .tx-content { flex: 1; }
+    .tx-title { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
+    .tx-meta { font-size: 0.8rem; color: var(--gray); display: flex; align-items: center; gap: 5px; }
+    .bill-tag { background: var(--borr); color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
+    
+    /* NAV */
+    .nav { position: fixed; bottom: 0; width: 100%; background: var(--card); border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; padding: 12px 0; z-index: 999; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+    .nav-item { background: none; border: none; color: var(--gray); display: flex; flex-direction: column; align-items: center; font-size: 0.7rem; gap: 4px; font-weight: 500; }
+    .nav-item.active { color: var(--text); }
+    .nav-item.active .nav-icon { color: var(--borr); transform: translateY(-2px); }
+    .nav-icon { font-size: 1.5rem; transition: transform 0.2s; }
+
+    /* MODAL (For Viewing Bills) */
+    .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 2000; display: flex; justify-content: center; align-items: center; padding: 20px; }
+    .modal-content { background: white; padding: 10px; border-radius: 10px; max-width: 100%; max-height: 90%; overflow: auto; position: relative; }
+    .close-modal { position: absolute; top: -40px; right: 0; color: white; font-size: 2rem; cursor: pointer; }
+    .modal img { max-width: 100%; height: auto; }
+</style>
+</head>
+<body>
+
+<header class="flex justify-between">
+    <h1>💰 Finance Pro</h1>
+    <div class="flex" style="gap: 15px;">
+        <button class="icon-btn" onclick="togglePrivacy()" id="eyeBtn">👁️</button>
+        <button class="icon-btn" onclick="toggleTheme()">🌙</button>
+    </div>
+</header>
+
+<div class="container">
+
+    <div id="home" class="section active">
+        <div class="card balance-card">
+            <span style="opacity: 0.7; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">Current Balance</span>
+            <div class="balance-amount" id="mainBalance">₹0</div>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span style="font-size:0.8rem; opacity:0.8">Income</span><br>
+                    <span class="text-green" style="font-weight:bold; font-size:1.1rem" id="totalInc">₹0</span>
+                </div>
+                <div class="stat-box">
+                    <span style="font-size:0.8rem; opacity:0.8">Expense</span><br>
+                    <span class="text-red" style="font-weight:bold; font-size:1.1rem" id="totalExp">₹0</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="flex justify-between" style="margin-bottom:15px; align-items:flex-end;">
+            <h3 style="margin:0;">Latest Activity</h3>
+            <button onclick="nav('history')" style="background:none; border:none; color:var(--borr); font-weight:bold;">View All</button>
+        </div>
+        <div id="recentList"></div>
+    </div>
+
+    <div id="add" class="section hidden">
+        <div class="card">
+            <h2 style="margin-top:0;">New Entry</h2>
+            
+            <div class="type-grid">
+                <div class="type-btn active" data-type="income" onclick="setType('income')">Income</div>
+                <div class="type-btn" data-type="expense" onclick="setType('expense')">Expense</div>
+                <div class="type-btn" data-type="lent" onclick="setType('lent')">Gave</div>
+                <div class="type-btn" data-type="borrowed" onclick="setType('borrowed')">Took</div>
+            </div>
+
+            <div class="form-group">
+                <label>Date</label>
+                <input type="date" id="tDate">
+            </div>
+
+            <div class="form-group">
+                <label>Amount (₹)</label>
+                <input type="number" id="tAmount" placeholder="0.00">
+            </div>
+
+            <div class="form-group">
+                <label>Category</label>
+                <select id="tCat"></select>
+            </div>
+
+            <div class="form-group">
+                <label>Description</label>
+                <input type="text" id="tDesc" placeholder="What was this for?">
+            </div>
+
+            <div class="form-group">
+                <label>Attach Bill (Image/PDF)</label>
+                <div class="file-input-wrapper">
+                    <span class="file-btn" id="fileLabel">📎 Tap to attach file</span>
+                    <input type="file" id="tFile" accept="image/*,application/pdf" onchange="handleFileSelect(this)">
+                </div>
+                <small style="color:var(--gray); margin-top:5px; display:block;">Files are saved securely on your device.</small>
+            </div>
+
+            <button class="save-btn" onclick="saveTransaction()">Save Record</button>
+        </div>
+    </div>
+
+    <div id="history" class="section hidden">
+        <div class="card" style="padding:10px;">
+            <input type="text" id="searchBar" placeholder="🔍 Search transactions..." onkeyup="renderHistory()" style="border:none; background:transparent; padding:5px; font-weight:bold;">
+        </div>
+        <div id="historyList"></div>
+    </div>
+
+    <div id="report" class="section hidden">
+        <div class="card no-print">
+            <h2>📊 Report Generator</h2>
+            <div class="form-group"><label>From</label><input type="date" id="repStart"></div>
+            <div class="form-group"><label>To</label><input type="date" id="repEnd"></div>
+            <button class="save-btn" onclick="generateReport()" style="background:var(--borr)">Generate View</button>
+        </div>
+        <div id="printArea" style="display:none;"></div>
+    </div>
+
+</div>
+
+<nav class="nav">
+    <button class="nav-item active" onclick="nav('home', this)"><span class="nav-icon">🏠</span>Home</button>
+    <button class="nav-item" onclick="nav('add', this)"><span class="nav-icon">➕</span>Add</button>
+    <button class="nav-item" onclick="nav('history', this)"><span class="nav-icon">📜</span>History</button>
+    <button class="nav-item" onclick="nav('report', this)"><span class="nav-icon">📊</span>Report</button>
+</nav>
+
+<div id="billModal" class="hidden modal">
+    <span class="close-modal" onclick="closeModal()">×</span>
+    <div class="modal-content" id="modalBody"></div>
+</div>
+
+<script>
+    // --- DATABASE (IndexedDB) SETUP ---
+    let db;
+    const DB_NAME = 'FinanceDB_V1';
+    
+    const request = indexedDB.open(DB_NAME, 1);
+    
+    request.onerror = (event) => console.error("DB Error", event);
+    
+    request.onupgradeneeded = (event) => {
+        db = event.target.result;
+        if (!db.objectStoreNames.contains('bills')) {
+            db.createObjectStore('bills', { keyPath: 'id' });
+        }
+    };
+    
+    request.onsuccess = (event) => {
+        db = event.target.result;
+        console.log("Database Ready");
+    };
+
+    // --- APP STATE ---
+    let transactions = JSON.parse(localStorage.getItem('finData')) || [];
+    let currentType = 'income';
+    let privacy = false;
+    let selectedFile = null;
+
+    const cats = {
+        'income': ['Salary', 'Business', 'Gift', 'Other'],
+        'expense': ['Food', 'Travel', 'Shopping', 'Bills', 'Medical', 'Education'],
+        'lent': ['Friend', 'Family'],
+        'borrowed': ['Bank', 'Friend', 'Credit']
+    };
+
+    // --- INIT ---
+    window.onload = () => {
+        document.getElementById('tDate').valueAsDate = new Date();
+        updateCats();
+        refreshUI();
+        
+        // Theme check
+        if(localStorage.getItem('theme') === 'dark') document.body.setAttribute('data-theme', 'dark');
+    };
+
+    // --- CORE FUNCTIONS ---
+    function saveTransaction() {
+        const amt = parseFloat(document.getElementById('tAmount').value);
+        if(!amt) return alert("Enter Amount!");
+
+        const txId = Date.now();
+        const hasFile = !!selectedFile;
+
+        // 1. Save File to IndexedDB (if exists)
+        if(hasFile) {
+            const transaction = db.transaction(['bills'], 'readwrite');
+            const store = transaction.objectStore('bills');
+            store.add({ id: txId, file: selectedFile, type: selectedFile.type });
+        }
+
+        // 2. Save Data to LocalStorage
+        const newTx = {
+            id: txId,
+            date: document.getElementById('tDate').value,
+            type: currentType,
+            amount: amt,
+            cat: document.getElementById('tCat').value,
+            desc: document.getElementById('tDesc').value,
+            hasBill: hasFile
+        };
+
+        transactions.unshift(newTx);
+        localStorage.setItem('finData', JSON.stringify(transactions));
+
+        // Reset
+        document.getElementById('tAmount').value = '';
+        document.getElementById('tDesc').value = '';
+        document.getElementById('tFile').value = '';
+        document.getElementById('fileLabel').innerHTML = '📎 Tap to attach file';
+        document.getElementById('fileLabel').classList.remove('has-file');
+        selectedFile = null;
+        
+        alert("Saved Successfully!");
+        nav('home', document.querySelectorAll('.nav-item')[0]);
+        refreshUI();
+    }
+
+    // --- FILE HANDLING ---
+    function handleFileSelect(input) {
+        if (input.files && input.files[0]) {
+            selectedFile = input.files[0];
+            const label = document.getElementById('fileLabel');
+            label.innerHTML = `✅ ${selectedFile.name.substring(0, 15)}...`;
+            label.classList.add('has-file');
+        }
+    }
+
+    async function viewBill(id) {
+        const transaction = db.transaction(['bills'], 'readonly');
+        const store = transaction.objectStore('bills');
+        const request = store.get(id);
+
+        request.onsuccess = (e) => {
+            const result = e.target.result;
+            if(result && result.file) {
+                const url = URL.createObjectURL(result.file);
+                const modal = document.getElementById('billModal');
+                const body = document.getElementById('modalBody');
+                
+                if(result.type.includes('image')) {
+                    body.innerHTML = `<img src="${url}">`;
+                } else {
+                    body.innerHTML = `<iframe src="${url}" style="width:100%; height:500px; border:none;"></iframe>`;
+                }
+                modal.classList.remove('hidden');
+            } else {
+                alert("File not found (maybe deleted?)");
+            }
+        };
+    }
+
+    function closeModal() {
+        document.getElementById('billModal').classList.add('hidden');
+    }
+
+    // --- UI RENDERING ---
+    function refreshUI() {
+        let inc=0, exp=0;
+        transactions.forEach(t => {
+            if(t.type === 'income') inc += t.amount;
+            if(t.type === 'expense') exp += t.amount;
+        });
+        
+        document.getElementById('mainBalance').innerText = privacy ? "****" : `₹${inc-exp}`;
+        document.getElementById('totalInc').innerText = `₹${inc}`;
+        document.getElementById('totalExp').innerText = `₹${exp}`;
+
+        const list = document.getElementById('recentList');
+        list.innerHTML = '';
+        transactions.slice(0, 5).forEach(t => list.innerHTML += getTxHTML(t));
+    }
+
+    function renderHistory() {
+        const q = document.getElementById('searchBar').value.toLowerCase();
+        const list = document.getElementById('historyList');
+        list.innerHTML = '';
+        
+        const filtered = transactions.filter(t => 
+            t.cat.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q)
+        );
+        filtered.forEach(t => list.innerHTML += getTxHTML(t));
+    }
+
+    function getTxHTML(t) {
+        let icon = '💰', bg = 'var(--inc)';
+        if(t.type==='expense') { icon='🍔'; bg='var(--exp)'; }
+        if(t.type==='lent') { icon='👉'; bg='var(--lent)'; }
+        if(t.type==='borrowed') { icon='🏦'; bg='var(--borr)'; }
+
+        return `
+            <div class="tx-item">
+                <div class="tx-icon" style="background:${bg}">${icon}</div>
+                <div class="tx-content">
+                    <div class="tx-title">${t.cat}</div>
+                    <div class="tx-meta">
+                        ${t.date} • ${t.desc}
+                        ${t.hasBill ? `<span class="bill-tag" onclick="viewBill(${t.id})">📎 View Bill</span>` : ''}
+                    </div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-weight:bold; color:${bg}">₹${t.amount}</div>
+                    <button onclick="delTx(${t.id})" style="color:red; background:none; border:none; font-size:0.8rem">✕</button>
+                </div>
+            </div>`;
+    }
+
+    function delTx(id) {
+        if(confirm("Delete this?")) {
+            transactions = transactions.filter(t => t.id !== id);
+            localStorage.setItem('finData', JSON.stringify(transactions));
+            
+            // Also delete file from DB
+            const tx = db.transaction(['bills'], 'readwrite');
+            try {
+                tx.objectStore('bills').delete(id);
+            } catch(e) { console.log("No bill to delete"); }
+            
+            refreshUI();
+            if(!document.getElementById('history').classList.contains('hidden')) renderHistory();
+        }
+    }
+
+    // --- NAVIGATION & UTILS ---
+    function nav(id, btn) {
+        document.querySelectorAll('.section').forEach(e => e.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+        if(btn) {
+            document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+            btn.classList.add('active');
+        }
+        if(id === 'history') renderHistory();
+    }
+
+    function setType(t) {
+        currentType = t;
+        document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+        document.querySelector(`.type-btn[data-type="${t}"]`).classList.add('active');
+        updateCats();
+    }
+
+    function updateCats() {
+        const s = document.getElementById('tCat');
+        s.innerHTML = '';
+        cats[currentType].forEach(c => s.innerHTML += `<option>${c}</option>`);
+    }
+
+    function togglePrivacy() {
+        privacy = !privacy;
+        document.getElementById('eyeBtn').innerText = privacy ? "🙈" : "👁️";
+        refreshUI();
+    }
+    
+    function toggleTheme() {
+        const isDark = document.body.getAttribute('data-theme') === 'dark';
+        document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+        localStorage.setItem('theme', isDark ? 'light' : 'dark');
+    }
+
+    // Report Logic
+    function generateReport() {
+        const s = document.getElementById('repStart').value;
+        const e = document.getElementById('repEnd').value;
+        if(!s || !e) return alert("Select Dates");
+        
+        const area = document.getElementById('printArea');
+        area.style.display = 'block';
+        area.innerHTML = `
+            <h3>Statement (${s} to ${e})</h3>
+            <table style="width:100%; border-collapse:collapse; font-size:0.8rem">
+                <tr style="background:#eee; text-align:left"><th style="padding:8px">Date</th><th>Details</th><th>Amt</th></tr>
+                ${transactions.filter(t => t.date >= s && t.date <= e).map(t => `
+                    <tr>
+                        <td style="padding:8px; border-bottom:1px solid #ddd">${t.date}</td>
+                        <td style="padding:8px; border-bottom:1px solid #ddd">${t.cat} <br> <small>${t.desc} ${t.hasBill?'(Bill Attached)':''}</small></td>
+                        <td style="padding:8px; border-bottom:1px solid #ddd; font-weight:bold">₹${t.amount}</td>
+                    </tr>
+                `).join('')}
+            </table>
+        `;
+        window.print();
+        setTimeout(() => area.style.display = 'none', 1000);
+    }
+</script>
+</body>
+</html>
